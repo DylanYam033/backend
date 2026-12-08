@@ -23,6 +23,7 @@ const solicitud = (estado: EstadoSolicitud, residenteId = residente.id): Solicit
 function mockRepo(estadoActual: EstadoSolicitud | null): SolicitudesRepository {
   return {
     listar: vi.fn(async () => []),
+    contarPorEstado: vi.fn(async () => ({ pendiente: 2, en_proceso: 1, finalizada: 3 })),
     obtener: vi.fn(async () => (estadoActual ? solicitud(estadoActual) : null)),
     crear: vi.fn(async () => solicitud('pendiente')),
     actualizarEstado: vi.fn(async (_id, estado) => solicitud(estado)),
@@ -102,6 +103,21 @@ describe('SolicitudesService.crear', () => {
       tipoServicio: 'plomeria',
       descripcion: 'Fuga de agua',
     });
+  });
+});
+
+describe('SolicitudesService.resumen', () => {
+  it('suma el total y el admin cuenta todas las solicitudes', async () => {
+    const repo = mockRepo(null);
+    const r = await createSolicitudesService(repo).resumen(admin);
+    expect(r).toEqual({ total: 6, pendiente: 2, en_proceso: 1, finalizada: 3 });
+    expect(repo.contarPorEstado).toHaveBeenCalledWith({ residenteId: undefined });
+  });
+
+  it('el residente solo cuenta las propias', async () => {
+    const repo = mockRepo(null);
+    await createSolicitudesService(repo).resumen(residente);
+    expect(repo.contarPorEstado).toHaveBeenCalledWith({ residenteId: residente.id });
   });
 });
 

@@ -1,6 +1,6 @@
 import type { PostgrestError, SupabaseClient } from '@supabase/supabase-js';
 import { AppError } from '@/lib/http/errors';
-import type { EstadoSolicitud, Solicitud, TipoServicio } from '@/types/solicitud';
+import { ESTADOS, type EstadoSolicitud, type Solicitud, type TipoServicio } from '@/types/solicitud';
 
 const SELECT = `id, residente_id, apartamento, tipo_servicio, descripcion, estado,
   fecha_creacion, fecha_actualizacion, perfiles!solicitudes_residente_id_fkey(nombre)`;
@@ -37,8 +37,11 @@ function toAppError(error: PostgrestError): Error {
   return error;
 }
 
+export type ResumenEstados = Record<EstadoSolicitud, number>;
+
 export interface SolicitudesRepository {
   listar(filtros: { estado?: EstadoSolicitud; residenteId?: string }): Promise<Solicitud[]>;
+  contarPorEstado(filtros: { residenteId?: string }): Promise<ResumenEstados>;
   obtener(id: string): Promise<Solicitud | null>;
   crear(input: { residenteId: string; tipoServicio: TipoServicio; descripcion: string }): Promise<Solicitud>;
   actualizarEstado(id: string, estado: EstadoSolicitud): Promise<Solicitud>;
@@ -53,6 +56,20 @@ export function createSolicitudesRepository(db: SupabaseClient): SolicitudesRepo
       const { data, error } = await q.overrideTypes<SolicitudRow[], { merge: false }>();
       if (error) throw toAppError(error);
       return (data ?? []).map(toSolicitud);
+    },
+
+    async contarPorEstado({ residenteId }) {
+      // Un COUNT por estado (head: true → no trae filas); RLS aplica igual
+      const conteos = await Promise.all(
+        ESTADOS.map(async (estado) => {
+          let q = db.from('solicitudes').select('id', { count: 'exact', head: true }).eq('estado', estado);
+          if (residenteId) q = q.eq('residente_id', residenteId);
+          const { count, error } = await q;
+          if (error) throw toAppError(error);
+          return [estado, count ?? 0] as const;
+        }),
+      );
+      return Object.fromEntries(conteos) as ResumenEstados;
     },
 
     async obtener(id) {

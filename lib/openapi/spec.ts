@@ -118,6 +118,29 @@ export const openApiSpec = {
         },
       },
     },
+    '/api/solicitudes/resumen': {
+      get: {
+        tags: ['Solicitudes'],
+        summary: 'Conteo de solicitudes por estado',
+        description: 'Residente: solo las propias. Administrador: todas.',
+        responses: {
+          200: {
+            description: 'Conteos',
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  properties: { data: { $ref: '#/components/schemas/ResumenEstados' } },
+                },
+                example: { data: { total: 6, pendiente: 2, en_proceso: 1, finalizada: 3 } },
+              },
+            },
+          },
+          401: unauthenticated,
+          500: internal,
+        },
+      },
+    },
     '/api/solicitudes/{id}': {
       get: {
         tags: ['Solicitudes'],
@@ -206,6 +229,13 @@ export const openApiSpec = {
           estado: { type: 'string', enum: [...ESTADOS] },
           fechaCreacion: { type: 'string', format: 'date-time' },
           fechaActualizacion: { type: 'string', format: 'date-time' },
+        },
+      },
+      ResumenEstados: {
+        type: 'object',
+        properties: {
+          total: { type: 'integer' },
+          ...Object.fromEntries(ESTADOS.map((e) => [e, { type: 'integer' }])),
         },
       },
       SolicitudResponse: {

@@ -30,6 +30,14 @@ export function createSolicitudesService(repo: SolicitudesRepository) {
       });
     },
 
+    async resumen(perfil: Perfil) {
+      const porEstado = await repo.contarPorEstado({
+        residenteId: perfil.rol === 'residente' ? perfil.id : undefined,
+      });
+      const total = Object.values(porEstado).reduce((a, b) => a + b, 0);
+      return { total, ...porEstado };
+    },
+
     async obtener(perfil: Perfil, id: string) {
       const s = await repo.obtener(id);
       // 404 (no 403) para no revelar la existencia de solicitudes ajenas
