@@ -55,7 +55,14 @@ export function createAdjuntosRepository(db: SupabaseClient): AdjuntosRepository
 
     async subir({ solicitudId, path, data, mimeType, size }) {
       const up = await storage().upload(path, data, { contentType: mimeType, upsert: false });
-      if (up.error) throw up.error;
+      if (up.error) {
+        // Rechazos del bucket (tipo o tamaño) son errores del archivo, no del servidor
+        if (/mime|type|size|large/i.test(up.error.message))
+          throw new AppError('INVALID_FILE', 'La imagen no pudo guardarse: formato o tamaño no permitido', {
+            detalle: up.error.message,
+          });
+        throw up.error;
+      }
 
       const { data: row, error } = await db
         .from('solicitud_adjuntos')

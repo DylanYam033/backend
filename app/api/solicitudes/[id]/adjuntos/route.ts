@@ -25,7 +25,11 @@ export async function POST(req: Request, ctx: RouteContext<'/api/solicitudes/[id
     const archivos = form
       .getAll('imagenes')
       .filter((f): f is File => f instanceof File)
-      .map((f) => ({ type: normalizarMime(f.type), size: f.size, data: f }));
+      .map((f) => {
+        const type = normalizarMime(f.type);
+        // supabase-js usa el tipo propio del Blob (no la opción contentType): se re-etiqueta
+        return { type, size: f.size, data: f.slice(0, f.size, type) };
+      });
 
     const service = createAdjuntosService(
       createSolicitudesRepository(supabase),
