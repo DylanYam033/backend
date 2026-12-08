@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 // CORS para la web admin (React/Vite en otro origen). La app móvil nativa no lo necesita.
 const allowedOrigins = (process.env.CORS_ORIGIN ?? '')
   .split(',')
-  .map((o) => o.trim())
+  .map((o) => o.trim().replace(/\/+$/, '')) // el header Origin nunca trae "/" final
   .filter(Boolean);
 
 const corsOptions = {
