@@ -6,6 +6,12 @@ import { idSchema } from '@/lib/validation/solicitudes.schema';
 import { AppError } from '@/lib/http/errors';
 import { ok, fail } from '@/lib/http/responses';
 
+// Algunos clientes Android envían "image/jpg" (no estándar)
+const normalizarMime = (t: string) => {
+  const tipo = t.toLowerCase();
+  return tipo === 'image/jpg' || tipo === 'image/pjpeg' ? 'image/jpeg' : tipo;
+};
+
 // POST /api/solicitudes/:id/adjuntos — multipart/form-data, campo "imagenes" (1..5 archivos)
 export async function POST(req: Request, ctx: RouteContext<'/api/solicitudes/[id]/adjuntos'>) {
   try {
@@ -19,7 +25,7 @@ export async function POST(req: Request, ctx: RouteContext<'/api/solicitudes/[id
     const archivos = form
       .getAll('imagenes')
       .filter((f): f is File => f instanceof File)
-      .map((f) => ({ type: f.type, size: f.size, data: f }));
+      .map((f) => ({ type: normalizarMime(f.type), size: f.size, data: f }));
 
     const service = createAdjuntosService(
       createSolicitudesRepository(supabase),
