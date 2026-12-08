@@ -18,6 +18,7 @@ const solicitud = (estado: EstadoSolicitud, residenteId = residente.id): Solicit
   estado,
   fechaCreacion: '2026-12-08T00:00:00Z',
   fechaActualizacion: '2026-12-08T00:00:00Z',
+  totalAdjuntos: 0,
 });
 
 function mockRepo(estadoActual: EstadoSolicitud | null): SolicitudesRepository {

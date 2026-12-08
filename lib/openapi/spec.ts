@@ -33,7 +33,7 @@ export const openApiSpec = {
   },
   servers: [{ url: '/', description: 'Servidor actual' }],
   security: [{ bearerAuth: [] }],
-  tags: [{ name: 'Solicitudes' }],
+  tags: [{ name: 'Solicitudes' }, { name: 'Notificaciones' }],
   paths: {
     '/api/solicitudes': {
       get: {
@@ -159,6 +159,80 @@ export const openApiSpec = {
         },
       },
     },
+    '/api/solicitudes/{id}/adjuntos': {
+      post: {
+        tags: ['Solicitudes'],
+        summary: 'Adjuntar fotos (residente dueño)',
+        description:
+          'multipart/form-data con uno o más archivos en el campo `imagenes`. JPG, PNG, WEBP o HEIC; máx. 5 MB c/u y 5 fotos por solicitud. ' +
+          'Se guardan en un bucket privado; el detalle devuelve URLs firmadas con expiración.',
+        parameters: [idParam],
+        requestBody: {
+          required: true,
+          content: {
+            'multipart/form-data': {
+              schema: {
+                type: 'object',
+                properties: { imagenes: { type: 'array', items: { type: 'string', format: 'binary' } } },
+              },
+            },
+          },
+        },
+        responses: {
+          201: {
+            description: 'Fotos subidas',
+            content: {
+              'application/json': {
+                schema: { type: 'object', properties: { data: { type: 'array', items: { $ref: '#/components/schemas/Adjunto' } } } },
+              },
+            },
+          },
+          400: errorResponse('Archivo inválido o límite superado', 'INVALID_FILE', 'Una solicitud admite máximo 5 fotos'),
+          401: unauthenticated,
+          403: errorResponse('El usuario no es residente', 'FORBIDDEN', 'Solo el residente que creó la solicitud puede adjuntar fotos'),
+          404: errorResponse('No existe o es ajena', 'NOT_FOUND', 'La solicitud no existe'),
+          500: internal,
+        },
+      },
+    },
+    '/api/push-tokens': {
+      post: {
+        tags: ['Notificaciones'],
+        summary: 'Registrar dispositivo para notificaciones push',
+        description: 'Token de Expo Push del dispositivo. Si el token pertenecía a otro usuario, se reasigna al autenticado.',
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['token'],
+                properties: { token: { type: 'string' }, plataforma: { type: 'string', enum: ['ios', 'android'] } },
+              },
+              example: { token: 'ExponentPushToken[xxxxxxxxxxxxxxxxxxxxxx]', plataforma: 'android' },
+            },
+          },
+        },
+        responses: {
+          201: { description: 'Registrado' },
+          400: errorResponse('Token inválido', 'VALIDATION_ERROR', 'Token de notificaciones inválido'),
+          401: unauthenticated,
+        },
+      },
+      delete: {
+        tags: ['Notificaciones'],
+        summary: 'Eliminar dispositivo (al cerrar sesión)',
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: { type: 'object', required: ['token'], properties: { token: { type: 'string' } } },
+            },
+          },
+        },
+        responses: { 200: { description: 'Eliminado' }, 401: unauthenticated },
+      },
+    },
     '/api/solicitudes/{id}/estado': {
       patch: {
         tags: ['Solicitudes'],
@@ -229,6 +303,17 @@ export const openApiSpec = {
           estado: { type: 'string', enum: [...ESTADOS] },
           fechaCreacion: { type: 'string', format: 'date-time' },
           fechaActualizacion: { type: 'string', format: 'date-time' },
+          totalAdjuntos: { type: 'integer' },
+          adjuntos: { type: 'array', items: { $ref: '#/components/schemas/Adjunto' }, description: 'Solo en GET /api/solicitudes/{id}' },
+        },
+      },
+      Adjunto: {
+        type: 'object',
+        properties: {
+          id: { type: 'string', format: 'uuid' },
+          url: { type: 'string', description: 'URL firmada, expira en 1 hora' },
+          mimeType: { type: 'string', example: 'image/jpeg' },
+          createdAt: { type: 'string', format: 'date-time' },
         },
       },
       ResumenEstados: {
@@ -260,7 +345,7 @@ export const openApiSpec = {
               code: {
                 type: 'string',
                 enum: [
-                  'VALIDATION_ERROR', 'INVALID_SERVICE_TYPE', 'INVALID_STATUS', 'UNAUTHENTICATED',
+                  'VALIDATION_ERROR', 'INVALID_SERVICE_TYPE', 'INVALID_STATUS', 'INVALID_FILE', 'UNAUTHENTICATED',
                   'FORBIDDEN', 'NOT_FOUND', 'INVALID_TRANSITION', 'INTERNAL_ERROR',
                 ],
               },

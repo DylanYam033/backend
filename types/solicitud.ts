@@ -23,4 +23,23 @@ export interface Solicitud {
   estado: EstadoSolicitud;
   fechaCreacion: string;
   fechaActualizacion: string;
+  totalAdjuntos: number;
 }
+
+export interface Adjunto {
+  id: string;
+  url: string; // URL firmada temporal (bucket privado)
+  mimeType: string;
+  createdAt: string;
+}
+
+export interface SolicitudDetalle extends Solicitud {
+  adjuntos: Adjunto[];
+}
+
+export const TIPO_SERVICIO_LABEL: Record<TipoServicio, string> = {
+  plomeria: 'Plomería',
+  electricidad: 'Electricidad',
+  cerrajeria: 'Cerrajería',
+  otro: 'Otro',
+};

@@ -3,7 +3,7 @@ import { AppError } from '@/lib/http/errors';
 import { ESTADOS, type EstadoSolicitud, type Solicitud, type TipoServicio } from '@/types/solicitud';
 
 const SELECT = `id, residente_id, apartamento, tipo_servicio, descripcion, estado,
-  fecha_creacion, fecha_actualizacion, perfiles!solicitudes_residente_id_fkey(nombre)`;
+  fecha_creacion, fecha_actualizacion, perfiles!solicitudes_residente_id_fkey(nombre), solicitud_adjuntos(count)`;
 
 interface SolicitudRow {
   id: string;
@@ -15,6 +15,7 @@ interface SolicitudRow {
   fecha_creacion: string;
   fecha_actualizacion: string;
   perfiles: { nombre: string } | null;
+  solicitud_adjuntos: { count: number }[] | null;
 }
 
 const toSolicitud = (r: SolicitudRow): Solicitud => ({
@@ -27,6 +28,7 @@ const toSolicitud = (r: SolicitudRow): Solicitud => ({
   estado: r.estado,
   fechaCreacion: r.fecha_creacion,
   fechaActualizacion: r.fecha_actualizacion,
+  totalAdjuntos: r.solicitud_adjuntos?.[0]?.count ?? 0,
 });
 
 // Traduce los errores que levanta la DB (triggers / RLS) a errores de la API.
